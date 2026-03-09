@@ -1,0 +1,52 @@
+name: Playwright Post-Deployment E2E
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BASE_URL: ${{ secrets.BASE_URL }}
+      HEALTHCHECK_PATH: ${{ vars.HEALTHCHECK_PATH }}
+      CRITICAL_PATHS: ${{ vars.CRITICAL_PATHS }}
+      EXPECTED_TITLE_REGEX: ${{ vars.EXPECTED_TITLE_REGEX }}
+      LOGIN_PATH: ${{ vars.LOGIN_PATH }}
+      LOGIN_USERNAME: ${{ secrets.LOGIN_USERNAME }}
+      LOGIN_PASSWORD: ${{ secrets.LOGIN_PASSWORD }}
+      LOGIN_USERNAME_SELECTOR: ${{ vars.LOGIN_USERNAME_SELECTOR }}
+      LOGIN_PASSWORD_SELECTOR: ${{ vars.LOGIN_PASSWORD_SELECTOR }}
+      LOGIN_SUBMIT_SELECTOR: ${{ vars.LOGIN_SUBMIT_SELECTOR }}
+      POST_LOGIN_ASSERT_SELECTOR: ${{ vars.POST_LOGIN_ASSERT_SELECTOR }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Run E2E tests
+        run: npm run test:e2e
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-artifacts
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
